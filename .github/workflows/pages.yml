@@ -1,4 +1,4 @@
-name: Deploy frontend to GitHub Pages
+name: Build and deploy frontend
 
 on:
   push:
@@ -19,6 +19,8 @@ jobs:
   build:
     name: Build frontend
     runs-on: ubuntu-24.04
+    outputs:
+      pages-ready: ${{ steps.pages.outcome == 'success' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -35,7 +37,9 @@ jobs:
       - name: Build for GitHub Pages
         run: npm run build -- --base=/baseline-inventory/
 
-      - name: Configure GitHub Pages
+      - name: Check GitHub Pages availability
+        id: pages
+        continue-on-error: true
         uses: actions/configure-pages@v5
 
       - name: Upload site artifact
@@ -45,6 +49,7 @@ jobs:
 
   deploy:
     name: Deploy frontend
+    if: needs.build.outputs.pages-ready == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
